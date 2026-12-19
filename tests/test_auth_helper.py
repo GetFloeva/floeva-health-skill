@@ -323,7 +323,7 @@ class InstallerTest(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(0, result.returncode, result.stderr)
-            target = home / ".codex" / "skills" / "floeva-smart-ring"
+            target = home / ".codex" / "skills" / "floeva-health"
             self.assertTrue((target / "SKILL.md").is_file())
             self.assertTrue((target / "agents" / "openai.yaml").is_file())
             self.assertTrue((target / "references" / "data-presentation.md").is_file())
@@ -344,7 +344,7 @@ class InstallerTest(unittest.TestCase):
     def test_install_failure_keeps_existing_skill_instructions(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
-            target = home / ".codex" / "skills" / "floeva-smart-ring"
+            target = home / ".codex" / "skills" / "floeva-health"
             target.mkdir(parents=True)
             old_skill = "old working skill\n"
             (target / "SKILL.md").write_text(old_skill, encoding="utf-8")

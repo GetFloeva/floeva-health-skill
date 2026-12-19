@@ -12,13 +12,15 @@ usage() {
 Usage: ./install.sh [--target <skill-directory>]
 
 Install the complete Floeva Skill into any Agent's skill directory:
-  ./install.sh --target "$HOME/.agents/skills/floeva-smart-ring"
-  ./install.sh --target "$HOME/.hermes/skills/floeva-smart-ring"
+  ./install.sh --target "$HOME/.agents/skills/floeva-health"
+  ./install.sh --target "$HOME/.hermes/skills/floeva-health"
 
 --target is the complete destination directory, including the skill folder name.
 Explicit installation writes only to that destination. Relative paths are allowed.
 Without options, install into existing Codex, Claude Code and OpenClaw directories;
-if none exist, use ~/.agents/skills/floeva-smart-ring. The Agent must be configured
+if none exist, use ~/.agents/skills/floeva-health. A previous floeva-smart-ring
+copy beside these automatic destinations is removed after a successful install.
+The Agent must be configured
 to discover the chosen directory and be able to run Bash and Python 3.
 USAGE
 }
@@ -68,11 +70,11 @@ if [ ! -f "$SOURCE_DIR/SKILL.md" ] \
   || [ ! -f "$SOURCE_DIR/assets/health-report/app.css" ] \
   || [ ! -f "$SOURCE_DIR/assets/health-report/app.js" ] \
   || [ ! -f "$SOURCE_DIR/agents/openai.yaml" ]; then
-  printf '%s\n' "Run install.sh from a complete floeva-smart-ring-skill checkout." >&2
+  printf '%s\n' "Run install.sh from a complete floeva-health-skill checkout." >&2
   exit 1
 fi
 
-grep -q '^name: floeva-smart-ring$' "$SOURCE_DIR/SKILL.md"
+grep -q '^name: floeva-health$' "$SOURCE_DIR/SKILL.md"
 grep -q '^interface:' "$SOURCE_DIR/agents/openai.yaml"
 sh -n "$SOURCE_DIR/scripts/floeva-auth.sh"
 python3 -c 'compile(open(__import__("sys").argv[1], encoding="utf-8").read(), __import__("sys").argv[1], "exec")' \
@@ -120,15 +122,32 @@ install_to() {
   INSTALLED=$((INSTALLED + 1))
 }
 
+# The Skill was renamed from floeva-smart-ring. After a successful automatic
+# install, remove the old copy in the same skills directory so the Agent does
+# not load two versions. Only a directory whose SKILL.md declares the old name
+# is removed.
+remove_previous_name() {
+  previous="$1/floeva-smart-ring"
+  [ -f "$previous/SKILL.md" ] || return 0
+  grep -q '^name: floeva-smart-ring$' "$previous/SKILL.md" || return 0
+  rm -rf -- "$previous"
+  printf '%s\n' "[OK] Removed previous floeva-smart-ring install: $previous"
+}
+
+install_automatic() {
+  install_to "$1/floeva-health"
+  remove_previous_name "$1"
+}
+
 if [ "$EXPLICIT_TARGET" -eq 1 ]; then
   install_to "$TARGET_DIR"
 else
   # Compatibility shortcuts, not a registry of supported Agent products.
-  [ ! -d "$HOME/.codex" ] || install_to "$HOME/.codex/skills/floeva-smart-ring"
-  [ ! -d "$HOME/.claude" ] || install_to "$HOME/.claude/skills/floeva-smart-ring"
-  [ ! -d "$HOME/.openclaw" ] || install_to "$HOME/.openclaw/skills/floeva-smart-ring"
+  [ ! -d "$HOME/.codex" ] || install_automatic "$HOME/.codex/skills"
+  [ ! -d "$HOME/.claude" ] || install_automatic "$HOME/.claude/skills"
+  [ ! -d "$HOME/.openclaw" ] || install_automatic "$HOME/.openclaw/skills"
   if [ "$INSTALLED" -eq 0 ]; then
-    install_to "$HOME/.agents/skills/floeva-smart-ring"
+    install_automatic "$HOME/.agents/skills"
   fi
 fi
 

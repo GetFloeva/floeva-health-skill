@@ -1,6 +1,9 @@
-# Floeva Smart Ring Skill
+# Floeva Health Skill
 
-An official Agent skill for securely connecting to [Floeva](https://getfloeva.com) smart-ring health data.
+An official Agent skill for securely connecting to [Floeva](https://getfloeva.com) health data from Floeva rings and bands.
+
+> Previously published as `floeva-smart-ring` at `RogerLuoJian/floeva-smart-ring-skill`.
+> Existing authorizations keep working after upgrading; see [Upgrading](#upgrading-from-floeva-smart-ring).
 
 ## What it does
 
@@ -23,9 +26,9 @@ Agent actually discovers; Floeva does not need a new adapter or Agent registry.
 Clone the complete repository, then specify the **full destination Skill directory**:
 
 ```bash
-git clone https://github.com/RogerLuoJian/floeva-smart-ring-skill.git
-cd floeva-smart-ring-skill
-./install.sh --target "$HOME/.agents/skills/floeva-smart-ring"
+git clone https://github.com/GetFloeva/floeva-health-skill.git
+cd floeva-health-skill
+./install.sh --target "$HOME/.agents/skills/floeva-health"
 ```
 
 `~/.agents/skills/` is a shared-directory convention, not a guarantee that every
@@ -34,17 +37,17 @@ or pass its native Skill directory instead. For example, with Hermes's default
 profile:
 
 ```bash
-./install.sh --target "$HOME/.hermes/skills/floeva-smart-ring"
+./install.sh --target "$HOME/.hermes/skills/floeva-health"
 ```
 
 Relative destinations and paths containing spaces are supported. An explicit
 `--target` installs only there, even if other Agents are installed. The target
-includes `floeva-smart-ring`; it is not the parent `skills/` directory. Run
+includes `floeva-health`; it is not the parent `skills/` directory. Run
 `./install.sh --help` for usage.
 
 For backward compatibility, `./install.sh` without options still installs into
 all existing `~/.codex`, `~/.claude`, and `~/.openclaw` Skill directories. If none
-exist, it installs into `~/.agents/skills/floeva-smart-ring`. These are convenience
+exist, it installs into `~/.agents/skills/floeva-health`. These are convenience
 shortcuts; future Agents use `--target` without changing Floeva code.
 
 The installer runs from a complete local checkout, validates the checked-out
@@ -55,7 +58,7 @@ Re-run the same command from an updated checkout to update that destination.
 
 **Verify discovery separately:** the installer's success message confirms that
 files were copied. Use your Agent's Skill listing/loading mechanism to confirm
-it discovers `floeva-smart-ring`, then ask for a health overview in a new session.
+it discovers `floeva-health`, then ask for a health overview in a new session.
 The Skill resolves its helpers relative to its own location, regardless of Agent.
 Visual reports need a local browser on the runtime host; remote or headless
 Agents use the text fallback when the local Canvas is inaccessible.
@@ -64,7 +67,7 @@ For an Agent to help with installation, give it this prompt:
 
 ```text
 Install the official Floeva Skill from:
-https://github.com/RogerLuoJian/floeva-smart-ring-skill
+https://github.com/GetFloeva/floeva-health-skill
 Read the README and clone the complete repository. Determine the Skill directory
 for this Agent, then run install.sh --target <full-destination-skill-directory>.
 Confirm this Agent can discover the Skill. On first use, declare your actual
@@ -179,20 +182,32 @@ provides Python 3.11, calls `init/auth/status/unAuth`, opens only the declared
 status. The Skill invokes the packaged CLI through Bash and never reads or
 prints credential files.
 
+## Upgrading from floeva-smart-ring
+
+The Skill was renamed from `floeva-smart-ring` to `floeva-health`. Authorization
+data lives under `~/.floeva` and does not depend on the Skill name, so existing
+connections keep working without re-authorizing.
+
+`./install.sh` without options installs `floeva-health` and then removes the old
+`floeva-smart-ring` copy beside it in the same `skills/` directory, so the Agent
+does not load two versions. With `--target`, remove the old directory yourself
+after confirming the new one is discovered.
+
 ## Uninstall
 
 Remove the exact directory passed to `--target`. For the shared-directory example:
 
 ```bash
-rm -rf ~/.agents/skills/floeva-smart-ring
+rm -rf ~/.agents/skills/floeva-health
 ```
 
-For legacy automatic installations, remove the relevant copies:
+For automatic installations, remove the relevant copies (older installs used
+`floeva-smart-ring`):
 
 ```bash
-rm -rf ~/.codex/skills/floeva-smart-ring
-rm -rf ~/.claude/skills/floeva-smart-ring
-rm -rf ~/.openclaw/skills/floeva-smart-ring
+rm -rf ~/.codex/skills/floeva-health ~/.codex/skills/floeva-smart-ring
+rm -rf ~/.claude/skills/floeva-health ~/.claude/skills/floeva-smart-ring
+rm -rf ~/.openclaw/skills/floeva-health ~/.openclaw/skills/floeva-smart-ring
 rm -rf ~/.floeva  # optional: removes authorization data
 ```
 

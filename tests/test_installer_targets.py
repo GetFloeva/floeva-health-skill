@@ -60,7 +60,7 @@ class InstallerTargetsTest(unittest.TestCase):
     def test_explicit_absolute_target_with_spaces_is_exclusive_and_usable(self) -> None:
         for agent in LEGACY_AGENTS:
             (self.home / agent).mkdir()
-        target = self.root / "Future Agent" / "skills" / "floeva-smart-ring"
+        target = self.root / "Future Agent" / "skills" / "floeva-health"
         result = self.run_installer("--target", str(target))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assert_runtime(target)
@@ -74,7 +74,7 @@ class InstallerTargetsTest(unittest.TestCase):
         self.assertEqual("missing", status.stdout.strip())
 
     def test_relative_target_resolves_from_working_directory(self) -> None:
-        target = Path("another agent/skills/floeva-smart-ring")
+        target = Path("another agent/skills/floeva-health")
         result = self.run_installer("--target", str(target))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assert_runtime(self.root / target)
@@ -106,13 +106,45 @@ class InstallerTargetsTest(unittest.TestCase):
         result = self.run_installer()
         self.assertEqual(0, result.returncode, result.stderr)
         for agent in LEGACY_AGENTS:
-            self.assert_runtime(self.home / agent / "skills/floeva-smart-ring")
+            self.assert_runtime(self.home / agent / "skills/floeva-health")
         self.assertFalse((self.home / ".agents").exists())
 
     def test_no_arguments_fall_back_to_agents_when_no_legacy_agent_exists(self) -> None:
         result = self.run_installer()
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assert_runtime(self.home / ".agents/skills/floeva-smart-ring")
+        self.assert_runtime(self.home / ".agents/skills/floeva-health")
+
+    def make_skill_dir(self, path: Path, name: str) -> Path:
+        path.mkdir(parents=True)
+        (path / "SKILL.md").write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
+        return path
+
+    def test_no_arguments_remove_previous_name_after_install(self) -> None:
+        (self.home / ".codex").mkdir()
+        previous = self.make_skill_dir(
+            self.home / ".codex/skills/floeva-smart-ring", "floeva-smart-ring"
+        )
+        result = self.run_installer()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assert_runtime(self.home / ".codex/skills/floeva-health")
+        self.assertFalse(previous.exists())
+
+    def test_no_arguments_keep_unrelated_directory_with_previous_name(self) -> None:
+        (self.home / ".codex").mkdir()
+        unrelated = self.make_skill_dir(
+            self.home / ".codex/skills/floeva-smart-ring", "something-else"
+        )
+        result = self.run_installer()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue((unrelated / "SKILL.md").is_file())
+
+    def test_explicit_target_keeps_previous_name_sibling(self) -> None:
+        skills = self.root / "agent" / "skills"
+        previous = self.make_skill_dir(skills / "floeva-smart-ring", "floeva-smart-ring")
+        result = self.run_installer("--target", str(skills / "floeva-health"))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assert_runtime(skills / "floeva-health")
+        self.assertTrue((previous / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":
