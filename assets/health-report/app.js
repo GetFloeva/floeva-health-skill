@@ -24,8 +24,20 @@
   }
 
   function number(value) {
+    // The health API reports missing values as null; Number(null) would be 0.
+    if (value === null || value === undefined || value === "") return null;
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  // Field names follow the Floeva health API (flat dotted keys).
+  function stepCount(item) {
+    return number(item["activity.total_steps"]);
+  }
+
+  function sleepMinutes(item) {
+    const hours = number(item["sleep.total_duration"]);
+    return hours === null ? null : hours * 60;
   }
 
   function integer(value) {
@@ -140,9 +152,9 @@
       }));
     }
 
-    const steps = stepRows.map(item => number(item.steps) || 0);
+    const steps = stepRows.map(item => stepCount(item) || 0);
     const averageHeart = heartRows.map(item => number(item.avg_heart_rate) || 0);
-    const sleepByDate = new Map(sleepRows.map(item => [item.date, number(item.total_minutes) || 0]));
+    const sleepByDate = new Map(sleepRows.map(item => [item.date, sleepMinutes(item) || 0]));
     const dates = stepRows.length
       ? stepRows.map(item => item.date)
       : heartRows.map(item => item.date);
@@ -220,7 +232,7 @@
       svg.appendChild(svgElement("text", { x: 0, y: 72 }, "暂无步数记录"));
       return;
     }
-    const values = stepRows.map(item => number(item.steps) || 0);
+    const values = stepRows.map(item => stepCount(item) || 0);
     const withBaseline = number(baseline) === null ? values : [...values, number(baseline)];
     const [low, high] = extent(withBaseline);
     const span = high - low || 1;
@@ -282,9 +294,9 @@
   }
 
   function renderSleep(latestSleep) {
-    const deep = number(latestSleep.deep_sleep_minutes) || 0;
-    const rem = number(latestSleep.rem_sleep_minutes) || 0;
-    const light = number(latestSleep.light_sleep_minutes) || 0;
+    const deep = number(latestSleep["sleep.deep_minutes"]) || 0;
+    const rem = number(latestSleep["sleep.rem_minutes"]) || 0;
+    const light = number(latestSleep["sleep.light_minutes"]) || 0;
     const total = deep + rem + light;
     text("sleep-total", minutesLabel(total));
     text("deep-value", `${integer(deep)} 分`);
@@ -296,7 +308,7 @@
   }
 
   function reflection(data, latestStep, latestSleep, latestDaily, baseline, latestHeart) {
-    const sleepMinutes = number(latestSleep.total_minutes);
+    const latestSleepMinutes = sleepMinutes(latestSleep);
     const personalNeedHours = number((baseline.sleep || {}).personal_sleep_need);
     const latestSamples = number(latestHeart.sample_count);
     if (latestSamples !== null && latestSamples < 18) {
@@ -304,19 +316,15 @@
       text("reflection-copy", "目前的活动和心率只代表今天已经记录到的部分。晚一点同步后，再看会更完整。");
       return;
     }
-    if (sleepMinutes !== null && personalNeedHours !== null && sleepMinutes < personalNeedHours * 60 * 0.7) {
+    if (latestSleepMinutes !== null && personalNeedHours !== null && latestSleepMinutes < personalNeedHours * 60 * 0.7) {
       text("reflection-title", "这次睡眠记录偏短一些");
       text("reflection-copy", "如果这不是完整的一晚，可以先确认戒指是否持续佩戴并完成同步；身体的趋势需要连续记录来慢慢看清。");
       return;
     }
-    if (latestStep.steps !== undefined && rows((data.steps_7d || {}).data).length >= 5) {
+    if (stepCount(latestStep) !== null && rows((data.steps_7d || {}).data).length >= 5) {
       text("reflection-title", "这周的活动节奏已经有迹可循");
       text("reflection-copy", "可以把每天的高低当作生活节奏的线索，不必追求每一天都完全一样。");
       return;
-    }
-    if (latestDaily.is_outlier === true) {
-      text("reflection-title", "这一天和近期节奏有些不同");
-      text("reflection-copy", "先把它当作一个值得留意的变化；结合接下来几天的记录，会比单独看一次更有意义。");
     }
   }
 
@@ -336,10 +344,10 @@
     const latestDate = latestDates.length ? latestDates[latestDates.length - 1] : null;
     const firstDates = [stepRows[0]?.date, heartRows[0]?.date, sleepRows[0]?.date, dailyRows[0]?.date].filter(Boolean).sort();
     const firstDate = firstDates.length ? firstDates[0] : latestDate;
-    const latestSleepMinutes = number(latestSleep.total_minutes);
-    const latestHrv = number(recovery.avg_hrv);
-    const latestRestingHeart = number(recovery.resting_hr);
-    const latestSteps = number(latestStep.steps);
+    const latestSleepMinutes = sleepMinutes(latestSleep);
+    const latestHrv = number(recovery["recovery.daily_avg_hrv"]);
+    const latestRestingHeart = number(recovery["recovery.resting_hr"]);
+    const latestSteps = stepCount(latestStep);
 
     text("region-label", report.region === "cn" ? "芙洛怡中国 · 本地报告" : "FLOEVA GLOBAL · LOCAL REPORT");
     text("date-range", firstDate && latestDate ? `${dateLabel(firstDate)} — ${dateLabel(latestDate)} · BODY RHYTHM` : "BODY RHYTHM");

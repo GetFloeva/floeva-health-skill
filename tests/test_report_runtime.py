@@ -33,8 +33,8 @@ def health_payload() -> dict[str, object]:
             "steps_7d": {
                 "summary": {"total_steps": 12_000, "avg_steps_per_day": "6000"},
                 "data": [
-                    {"date": "2026-08-14", "steps": 5_000},
-                    {"date": "2026-08-15", "steps": 7_000},
+                    {"date": "2026-08-14", "activity.total_steps": 5_000},
+                    {"date": "2026-08-15", "activity.total_steps": 7_000},
                 ],
             },
             "heart_rate_7d": {
@@ -52,10 +52,11 @@ def health_payload() -> dict[str, object]:
                 "data": [
                     {
                         "date": "2026-08-15",
-                        "total_minutes": 430,
-                        "deep_sleep_minutes": 80,
-                        "rem_sleep_minutes": 90,
-                        "light_sleep_minutes": 260,
+                        "sleep.total_duration": 7.17,
+                        "sleep.deep_minutes": 80,
+                        "sleep.rem_minutes": 90,
+                        "sleep.light_minutes": 260,
+                        "sleep.awake_minutes": None,
                     }
                 ]
             },
@@ -63,7 +64,10 @@ def health_payload() -> dict[str, object]:
                 "data": [
                     {
                         "date": "2026-08-15",
-                        "stress_recovery": {"avg_hrv": 48, "resting_hr": 57},
+                        "stress_recovery": {
+                            "recovery.daily_avg_hrv": 48.0,
+                            "recovery.resting_hr": 57.0,
+                        },
                     }
                 ]
             },
@@ -91,6 +95,8 @@ class ReportRuntimeTest(unittest.TestCase):
         )
         self.assertEqual(7_000, result["summary"]["latest"]["steps"])
         self.assertEqual(48, result["summary"]["latest"]["hrv"])
+        self.assertEqual(57, result["summary"]["latest"]["resting_heart_rate"])
+        self.assertEqual(430, result["summary"]["latest"]["sleep_minutes"])
         session_dir = REPORT.REPORTS_DIR / result["session"]
         report_file = session_dir / "report.json"
         staged = json.loads(report_file.read_text(encoding="utf-8"))

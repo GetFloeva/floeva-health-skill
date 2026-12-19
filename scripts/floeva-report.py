@@ -230,6 +230,13 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
         for item in (latest_steps, _latest(heart), latest_sleep, latest_daily)
         if item.get("date")
     ]
+    # The health API uses flat dotted keys; sleep duration is in hours.
+    sleep_hours = latest_sleep.get("sleep.total_duration")
+    sleep_minutes = (
+        round(sleep_hours * 60)
+        if isinstance(sleep_hours, (int, float)) and not isinstance(sleep_hours, bool)
+        else None
+    )
     return {
         "latest_date": max(dates) if dates else None,
         "coverage": {
@@ -238,10 +245,10 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
             "sleep_days": len(sleep),
         },
         "latest": {
-            "steps": latest_steps.get("steps"),
-            "sleep_minutes": latest_sleep.get("total_minutes"),
-            "hrv": recovery.get("avg_hrv"),
-            "resting_heart_rate": recovery.get("resting_hr"),
+            "steps": latest_steps.get("activity.total_steps"),
+            "sleep_minutes": sleep_minutes,
+            "hrv": recovery.get("recovery.daily_avg_hrv"),
+            "resting_heart_rate": recovery.get("recovery.resting_hr"),
         },
         "baseline": {
             "is_personalized": baseline.get("is_personalized") is True,
