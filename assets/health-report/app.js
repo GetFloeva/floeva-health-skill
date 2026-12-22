@@ -154,11 +154,11 @@
 
     const steps = stepRows.map(item => stepCount(item) || 0);
     const averageHeart = heartRows.map(item => number(item.avg_heart_rate) || 0);
-    const sleepByDate = new Map(sleepRows.map(item => [item.date, sleepMinutes(item) || 0]));
+    const sleepByDate = new Map(sleepRows.map(item => [item.date, sleepMinutes(item)]));
     const dates = stepRows.length
       ? stepRows.map(item => item.date)
       : heartRows.map(item => item.date);
-    const sleep = dates.map(date => sleepByDate.get(date) || 0);
+    const sleep = dates.map(date => sleepByDate.get(date) ?? null);
     const source = steps.length ? steps : averageHeart.length ? averageHeart : [0, 0, 0];
     const box = { left: 120, right: 1080, top: 214, bottom: 478 };
     const mainPoints = linePoints(source, box);
@@ -194,13 +194,33 @@
     }
     if (sleep.some(value => value > 0)) {
       const sleepPoints = linePoints(sleep, { left: 120, right: 1080, top: 340, bottom: 500 });
-      signals.appendChild(svgElement("path", {
-        d: smoothPath(sleepPoints),
-        fill: "none",
-        stroke: "rgba(99,102,241,0.65)",
-        "stroke-width": 3,
-        "stroke-dasharray": "8 9",
-      }));
+      // Days without a sleep record stay blank; only consecutive records connect.
+      const segments = [];
+      sleep.forEach((value, index) => {
+        if (value === null) return;
+        if (index > 0 && sleep[index - 1] !== null) segments[segments.length - 1].push(sleepPoints[index]);
+        else segments.push([sleepPoints[index]]);
+      });
+      segments.forEach(points => {
+        if (points.length === 1) {
+          signals.appendChild(svgElement("circle", {
+            cx: points[0][0],
+            cy: points[0][1],
+            r: 4,
+            fill: "#ffffff",
+            stroke: "rgba(99,102,241,0.65)",
+            "stroke-width": 3,
+          }));
+          return;
+        }
+        signals.appendChild(svgElement("path", {
+          d: smoothPath(points),
+          fill: "none",
+          stroke: "rgba(99,102,241,0.65)",
+          "stroke-width": 3,
+          "stroke-dasharray": "8 9",
+        }));
+      });
     }
 
     mainPoints.forEach(([x, y], index) => {
@@ -218,7 +238,6 @@
           y: 620,
           "text-anchor": index === 0 ? "start" : index === mainPoints.length - 1 ? "end" : "middle",
           fill: "#6b7280",
-          "font-family": "Inter, sans-serif",
           "font-size": 16,
         }, dateLabel(dates[index])));
       }

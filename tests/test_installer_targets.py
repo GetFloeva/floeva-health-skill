@@ -25,8 +25,6 @@ RUNTIME_FILES = (
     "assets/health-report/app.js",
     "assets/health-report/logo-icon.svg",
     "assets/health-report/lotus.svg",
-    "assets/health-report/fonts/Inter-Regular.ttf",
-    "assets/health-report/fonts/Inter-Bold.ttf",
 )
 LEGACY_AGENTS = (".codex", ".claude", ".openclaw")
 
