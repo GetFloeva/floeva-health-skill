@@ -70,7 +70,7 @@ Start authorization with `global` or `cn`:
 bash "<skill-dir>/scripts/floeva-auth.sh" start --agent-name '<declared-agent-name>' --region global
 ```
 
-Show the returned Floeva URL and user code. Ask the user to open the URL, confirm the matching code, sign in on the Floeva-owned page, and tell you when approval is complete. Do not ask for their password.
+Show the returned Floeva URL. Ask the user to open it, sign in on the Floeva-owned page, approve the request they just started, and tell you when approval is complete. The URL already carries the code, so do not ask the user to check or compare it; give them the code only if the page asks for one. Do not ask for their password.
 
 After the user confirms, complete the exchange:
 

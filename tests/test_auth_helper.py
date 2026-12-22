@@ -64,7 +64,7 @@ class AuthorizationHelperTest(unittest.TestCase):
         self.assertEqual(0, result)
         self.assertEqual("", stderr)
         self.assertIn("https://getfloeva.com/authorize?user_code=ABCD-EFGH", stdout)
-        self.assertIn("Confirm code: ABCD-EFGH", stdout)
+        self.assertIn("Only if the page asks for a code, enter: ABCD-EFGH", stdout)
         self.assertNotIn("private-device-code", stdout)
         session = json.loads(AUTH.SESSION_FILE.read_text(encoding="utf-8"))
         self.assertEqual("private-device-code", session["device_code"])
@@ -94,7 +94,7 @@ class AuthorizationHelperTest(unittest.TestCase):
         self.assertEqual(0, result)
         self.assertEqual("", stderr)
         self.assertIn("https://getfloeva.com/authorize", stdout)
-        self.assertIn("Confirm code: ABCD-EFGH", stdout)
+        self.assertIn("Only if the page asks for a code, enter: ABCD-EFGH", stdout)
         session = json.loads(AUTH.SESSION_FILE.read_text(encoding="utf-8"))
         self.assertEqual(5, session["interval"])
 
