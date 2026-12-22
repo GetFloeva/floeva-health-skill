@@ -96,7 +96,7 @@ observation in the conversation. Missing sensor data stays visibly distinct
 from a recorded zero, and personal-baseline comparisons appear only after
 Floeva has enough data to establish one.
 
-On first use, the Agent asks whether you use Floeva Global or China, then gives you a 10-minute Floeva website link and matching code. Sign in on that page, approve, and return to the Agent. The resulting access token is valid for up to 90 days and can be revoked from Floeva's API credential management screen.
+On first use, the Agent asks whether you use Floeva Global or China, then gives you a 10-minute Floeva website link. Sign in on that page, approve, and return to the Agent. The resulting access token is valid for up to 90 days and can be revoked from Floeva's API credential management screen.
 
 New Agent integrations declare their own product name with `--agent-name`.
 Any valid declared product name is accepted without adding it to a registry.

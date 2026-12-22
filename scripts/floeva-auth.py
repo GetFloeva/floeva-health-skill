@@ -497,7 +497,7 @@ def _start_authorization(profile: dict[str, Any], region: str) -> None:
     else:
         print("Open this Floeva URL to authorize the Agent:")
         print(verification_url)
-        print(f"Confirm code: {user_code}")
+        print(f"Only if the page asks for a code, enter: {user_code}")
         print("After approval, run: floeva-auth.sh complete")
 
 
