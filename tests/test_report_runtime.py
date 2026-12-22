@@ -219,9 +219,6 @@ class ReportRuntimeTest(unittest.TestCase):
         self.assertNotIn("https://", index + script + stylesheet)
         self.assertIn("--accent: #7c3aed", stylesheet)
         self.assertIn("#f5d9b8", stylesheet)
-        for font_name in ("Inter-Regular.ttf", "Inter-Bold.ttf"):
-            signature = (REPORT.ASSET_DIR / "fonts" / font_name).read_bytes()[:4]
-            self.assertIn(signature, (b"OTTO", b"\x00\x01\x00\x00"))
 
 
 if __name__ == "__main__":

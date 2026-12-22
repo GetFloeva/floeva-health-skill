@@ -42,8 +42,6 @@ REQUIRED_ASSETS = (
     "app.js",
     "logo-icon.svg",
     "lotus.svg",
-    "fonts/Inter-Regular.ttf",
-    "fonts/Inter-Bold.ttf",
 )
 ASSET_CONTENT_TYPES = {
     "index.html": "text/html; charset=utf-8",
@@ -51,8 +49,6 @@ ASSET_CONTENT_TYPES = {
     "app.js": "text/javascript; charset=utf-8",
     "logo-icon.svg": "image/svg+xml",
     "lotus.svg": "image/svg+xml",
-    "fonts/Inter-Regular.ttf": "font/ttf",
-    "fonts/Inter-Bold.ttf": "font/ttf",
 }
 
 
@@ -365,7 +361,7 @@ def _check_assets() -> None:
 def _handler_class() -> type[BaseHTTPRequestHandler]:
     route_pattern = re.compile(
         r"^/report/([A-Za-z0-9_-]{32})/(|report\.json|app\.css|app\.js|"
-        r"logo-icon\.svg|lotus\.svg|fonts/Inter-(?:Regular|Bold)\.ttf)$"
+        r"logo-icon\.svg|lotus\.svg)$"
     )
 
     class ReportHandler(BaseHTTPRequestHandler):
@@ -392,7 +388,7 @@ def _handler_class() -> type[BaseHTTPRequestHandler]:
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; script-src 'self'; style-src 'self'; "
-                "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+                "img-src 'self' data:; connect-src 'self'; "
                 "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             )
             self.end_headers()

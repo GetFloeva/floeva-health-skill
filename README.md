@@ -52,7 +52,7 @@ shortcuts; future Agents use `--target` without changing Floeva code.
 
 The installer runs from a complete local checkout, validates the checked-out
 files, and installs the instructions, UI metadata, authorization helper, local
-report runtime, fonts, and visual assets together. Do not copy only `SKILL.md`.
+report runtime, and visual assets together. Do not copy only `SKILL.md`.
 It does not execute or assemble runtime files from a mutable remote branch.
 Re-run the same command from an updated checkout to update that destination.
 
@@ -152,7 +152,7 @@ Existing configs containing `api_key` and `base_url` continue to work unchanged.
   one hour, and are stored under `~/.floeva/reports` with private permissions.
 - Only health response data enters the browser report. Access tokens, API keys,
   passwords, device codes, config files, and remote API URLs do not.
-- The report uses bundled local fonts and assets; it makes no third-party web
+- The report uses system fonts and bundled local assets; it makes no third-party web
   requests and disables caching, referrers, and framing.
 
 ## WorkBuddy connector development

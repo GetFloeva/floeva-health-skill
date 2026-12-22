@@ -334,9 +334,6 @@ class InstallerTest(unittest.TestCase):
             self.assertTrue((target / "assets" / "health-report" / "index.html").is_file())
             self.assertTrue((target / "assets" / "health-report" / "app.css").is_file())
             self.assertTrue((target / "assets" / "health-report" / "app.js").is_file())
-            self.assertTrue(
-                (target / "assets" / "health-report" / "fonts" / "Inter-Bold.ttf").is_file()
-            )
             self.assertTrue(os.access(target / "scripts" / "floeva-auth.sh", os.X_OK))
             self.assertTrue(os.access(target / "scripts" / "floeva-auth.py", os.X_OK))
             self.assertTrue(os.access(target / "scripts" / "floeva-report.py", os.X_OK))

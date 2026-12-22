@@ -83,9 +83,6 @@ python3 -c 'compile(open(__import__("sys").argv[1], encoding="utf-8").read(), __
   "$SOURCE_DIR/scripts/floeva-report.py"
 grep -q 'Floeva Health Canvas' "$SOURCE_DIR/assets/health-report/index.html"
 grep -q 'fetch("./report.json"' "$SOURCE_DIR/assets/health-report/app.js"
-python3 -c 'import sys; assert all(open(path, "rb").read(4) in (b"OTTO", b"\x00\x01\x00\x00") for path in sys.argv[1:])' \
-  "$SOURCE_DIR/assets/health-report/fonts/Inter-Regular.ttf" \
-  "$SOURCE_DIR/assets/health-report/fonts/Inter-Bold.ttf"
 
 install_file() {
   source_file="$1"
@@ -114,8 +111,6 @@ install_to() {
   install_file "$SOURCE_DIR/assets/health-report/app.js" "$target/assets/health-report/app.js" 644
   install_file "$SOURCE_DIR/assets/health-report/logo-icon.svg" "$target/assets/health-report/logo-icon.svg" 644
   install_file "$SOURCE_DIR/assets/health-report/lotus.svg" "$target/assets/health-report/lotus.svg" 644
-  install_file "$SOURCE_DIR/assets/health-report/fonts/Inter-Regular.ttf" "$target/assets/health-report/fonts/Inter-Regular.ttf" 644
-  install_file "$SOURCE_DIR/assets/health-report/fonts/Inter-Bold.ttf" "$target/assets/health-report/fonts/Inter-Bold.ttf" 644
   install_file "$SOURCE_DIR/scripts/floeva-auth.sh" "$target/scripts/floeva-auth.sh" 755
   install_file "$SOURCE_DIR/SKILL.md" "$target/SKILL.md" 644
   printf '%s\n' "[OK] Installed: $target"
