@@ -52,7 +52,11 @@ def health_payload() -> dict[str, object]:
                 "data": [
                     {
                         "date": "2026-08-15",
-                        "sleep.total_duration": 7.17,
+                        "sleep.record_state": "recorded",
+                        "sleep.total_duration": 9.4,
+                        "sleep.main_duration": 7.17,
+                        "sleep.nap_count": 1,
+                        "sleep.nap_duration": 134,
                         "sleep.deep_minutes": 80,
                         "sleep.rem_minutes": 90,
                         "sleep.light_minutes": 260,
@@ -97,6 +101,7 @@ class ReportRuntimeTest(unittest.TestCase):
         self.assertEqual(48, result["summary"]["latest"]["hrv"])
         self.assertEqual(57, result["summary"]["latest"]["resting_heart_rate"])
         self.assertEqual(430, result["summary"]["latest"]["sleep_minutes"])
+        self.assertEqual(134, result["summary"]["latest"]["nap_minutes"])
         session_dir = REPORT.REPORTS_DIR / result["session"]
         report_file = session_dir / "report.json"
         staged = json.loads(report_file.read_text(encoding="utf-8"))
@@ -107,6 +112,17 @@ class ReportRuntimeTest(unittest.TestCase):
         self.assertEqual(0o700, stat.S_IMODE(REPORT.REPORTS_DIR.stat().st_mode))
         self.assertEqual(0o700, stat.S_IMODE(session_dir.stat().st_mode))
         self.assertEqual(0o600, stat.S_IMODE(report_file.stat().st_mode))
+
+    def test_summary_uses_total_sleep_when_service_does_not_separate_main_sleep(self) -> None:
+        payload = health_payload()
+        payload["data"]["last_sleep"]["data"] = [
+            {"date": "2026-08-15", "sleep.total_duration": 7.5}
+        ]
+
+        latest = REPORT.prepare_report(payload, "cn", now=1_000)["summary"]["latest"]
+
+        self.assertEqual(450, latest["sleep_minutes"])
+        self.assertIsNone(latest["nap_minutes"])
 
     def test_prepare_rejects_non_success_payload(self) -> None:
         with self.assertRaisesRegex(REPORT.CliError, "temporarily unavailable"):

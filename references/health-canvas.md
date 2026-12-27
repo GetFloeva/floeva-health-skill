@@ -70,6 +70,8 @@ unrelated process that happens to use the same port.
   and sleep signals layered only when those series are available.
 - The insight rail shows the latest sleep duration, resting heart rate, HRV,
   steps, baseline maturity, seven-day activity, heart range, and sleep stages.
+- Sleep duration means main sleep. A nap-only day shows the nap duration labelled
+  as a nap; a day with no detected sleep says so instead of showing a number.
 - Missing values display as `未记录` or `—`; never convert missing data to zero.
 - A zero recorded by the service remains a real zero.
 - The latest date and the number of recorded days must remain visible.

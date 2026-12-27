@@ -368,6 +368,14 @@ textarea {
   line-height: 0.9;
 }
 
+/* Words in place of a duration: keep them readable instead of numeral-sized. */
+.hero-metrics strong.is-notice,
+.primary-reading strong.is-notice {
+  font-size: clamp(20px, 1.8vw, 28px);
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
 .primary-unit {
   margin-left: 10px;
   color: var(--text-secondary);

@@ -58,10 +58,20 @@ reduce accessibility.
   availability flag as `未记录` / `not recorded` or `暂无数据` / `no data yet`.
 - Keep a recorded numeric zero as `0`. Never turn missing sensor data into zero.
 - Some legacy tool fields normalize an unavailable optional value to zero,
-  including step distance/calories, sleep-stage minutes, and workout optional
-  totals. Do not describe those zeros as confirmed measurements unless another
-  availability field or related record supports that interpretation. Prefer the
-  null-preserving daily summary for an overview.
+  including step distance/calories and workout optional totals. Do not describe
+  those zeros as confirmed measurements unless another availability field or
+  related record supports that interpretation. Prefer the null-preserving daily
+  summary for an overview.
+- Read `sleep.record_state` before describing a day's sleep:
+  - `recorded`: there is a sleep record. If one item is empty or absent, say only
+    that this item is not available.
+  - `no_sleep_detected`: say `没有识别到睡眠` / `no sleep was detected`. Never say
+    the user did not sleep, and do not say the data has not synced.
+  - `no_record`: say `还没有这天的睡眠记录，可能还没同步` / `no sleep record for
+    that day yet; it may not have synced`.
+- Sleep data lists days without rows in `no_sleep_detected_dates` and
+  `no_record_dates`; rows in `data` are recorded days only. For today, add
+  `目前` / `so far`, because the record can still change.
 - Treat `has_sleep_data`, `has_activity_data`, `available`, `is_outlier`,
   `sample_count`, and returned messages as part of the evidence.
 - If a metric has sparse samples or fewer dated values than the requested range,
@@ -145,8 +155,15 @@ and activity contributors use the previous day.
 Start with the latest value and covered range, then add one sparkline and a
 compact table only when the user needs exact daily values. For heart rate, show
 daily average plus min–max and sample count. For steps, show daily values and the
-API-provided average. For sleep, keep total duration and stages together rather
-than judging one stage in isolation.
+API-provided average. For sleep, show the all-day total
+(`sleep.total_duration`, hours), main sleep (`sleep.main_duration`, hours), and
+naps (`sleep.nap_count`, `sleep.nap_duration` in minutes) separately when they
+are returned. Never subtract one from another to derive a missing value: the
+total can include other sleep periods. Stages, bed and wake times, efficiency,
+sleep HRV, and lowest heart rate describe main sleep only. For “last night”, use
+today's main sleep; if it is absent, say main sleep has not been detected yet
+instead of using an earlier day or a nap. Keep duration and stages together
+rather than judging one stage in isolation.
 
 ## 6. Keep interpretation safe and useful
 
