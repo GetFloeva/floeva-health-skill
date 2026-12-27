@@ -207,6 +207,12 @@ def _latest(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return rows[-1] if rows else {}
 
 
+def _number(value: Any) -> int | float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    return None
+
+
 def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
     steps = _dated_rows((data.get("steps_7d") or {}).get("data"))
     heart = _dated_rows((data.get("heart_rate_7d") or {}).get("data"))
@@ -226,12 +232,14 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
         for item in (latest_steps, _latest(heart), latest_sleep, latest_daily)
         if item.get("date")
     ]
-    # The health API uses flat dotted keys; sleep duration is in hours.
-    sleep_hours = latest_sleep.get("sleep.total_duration")
-    sleep_minutes = (
-        round(sleep_hours * 60)
-        if isinstance(sleep_hours, (int, float)) and not isinstance(sleep_hours, bool)
-        else None
+    # The health API uses flat dotted keys; sleep durations are in hours, naps in minutes.
+    # Services without `sleep.record_state` do not separate main sleep from naps.
+    sleep_hours = _number(
+        latest_sleep.get(
+            "sleep.main_duration"
+            if "sleep.record_state" in latest_sleep
+            else "sleep.total_duration"
+        )
     )
     return {
         "latest_date": max(dates) if dates else None,
@@ -242,7 +250,8 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
         },
         "latest": {
             "steps": latest_steps.get("activity.total_steps"),
-            "sleep_minutes": sleep_minutes,
+            "sleep_minutes": None if sleep_hours is None else round(sleep_hours * 60),
+            "nap_minutes": _number(latest_sleep.get("sleep.nap_duration")),
             "hrv": recovery.get("recovery.daily_avg_hrv"),
             "resting_heart_rate": recovery.get("recovery.resting_hr"),
         },

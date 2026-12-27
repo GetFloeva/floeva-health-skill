@@ -35,9 +35,28 @@
     return number(item["activity.total_steps"]);
   }
 
+  // Main sleep only. Services without `sleep.record_state` do not separate main
+  // sleep from naps, so fall back to the all-day total there.
   function sleepMinutes(item) {
-    const hours = number(item["sleep.total_duration"]);
+    const key = "sleep.record_state" in item ? "sleep.main_duration" : "sleep.total_duration";
+    const hours = number(item[key]);
     return hours === null ? null : hours * 60;
+  }
+
+  // What to show in place of a main-sleep duration; null when there is one.
+  function sleepNotice(lastSleep, latestSleep) {
+    const notDetected = Array.isArray(lastSleep.no_sleep_detected_dates) ? lastSleep.no_sleep_detected_dates : [];
+    if (lastSleep.today && notDetected.includes(lastSleep.today)) return "目前还没识别到睡眠";
+    if (sleepMinutes(latestSleep) !== null) return null;
+    const nap = number(latestSleep["sleep.nap_duration"]);
+    if (nap > 0) return `小睡 ${minutesLabel(nap)}`;
+    if (number(latestSleep["sleep.total_duration"]) !== null) return "未识别到主睡";
+    return "未记录";
+  }
+
+  function sleepText(id, value, notice) {
+    text(id, notice === null ? value : notice);
+    document.getElementById(id).classList.toggle("is-notice", notice !== null);
   }
 
   function integer(value) {
@@ -312,18 +331,15 @@
     }
   }
 
-  function renderSleep(latestSleep) {
-    const deep = number(latestSleep["sleep.deep_minutes"]) || 0;
-    const rem = number(latestSleep["sleep.rem_minutes"]) || 0;
-    const light = number(latestSleep["sleep.light_minutes"]) || 0;
-    const total = deep + rem + light;
-    text("sleep-total", minutesLabel(total));
-    text("deep-value", `${integer(deep)} 分`);
-    text("rem-value", `${integer(rem)} 分`);
-    text("light-value", `${integer(light)} 分`);
-    document.getElementById("sleep-deep").style.width = total ? `${(deep / total) * 100}%` : "0%";
-    document.getElementById("sleep-rem").style.width = total ? `${(rem / total) * 100}%` : "0%";
-    document.getElementById("sleep-light").style.width = total ? `${(light / total) * 100}%` : "0%";
+  function renderSleep(latestSleep, notice) {
+    const stages = ["deep", "rem", "light"].map(name => [name, number(latestSleep[`sleep.${name}_minutes`])]);
+    const total = stages.reduce((sum, [, minutes]) => sum + (minutes || 0), 0);
+    sleepText("sleep-total", minutesLabel(total || sleepMinutes(latestSleep)), notice);
+    text("sleep-period", notice === null ? "最近一晚" : "今天");
+    stages.forEach(([name, minutes]) => {
+      text(`${name}-value`, minutes === null ? "未记录" : `${integer(minutes)} 分`);
+      document.getElementById(`sleep-${name}`).style.width = total ? `${((minutes || 0) / total) * 100}%` : "0%";
+    });
   }
 
   function reflection(data, latestStep, latestSleep, latestDaily, baseline, latestHeart) {
@@ -364,6 +380,7 @@
     const firstDates = [stepRows[0]?.date, heartRows[0]?.date, sleepRows[0]?.date, dailyRows[0]?.date].filter(Boolean).sort();
     const firstDate = firstDates.length ? firstDates[0] : latestDate;
     const latestSleepMinutes = sleepMinutes(latestSleep);
+    const latestSleepNotice = sleepNotice(data.last_sleep || {}, latestSleep);
     const latestHrv = number(recovery["recovery.daily_avg_hrv"]);
     const latestRestingHeart = number(recovery["recovery.resting_hr"]);
     const latestSteps = stepCount(latestStep);
@@ -374,9 +391,10 @@
     text("coverage-label", `${stepRows.length}/7 天活动 · ${heartRows.length}/7 天心率`);
     text("coverage-mini", `${Math.max(stepRows.length, heartRows.length)} / 7 天`);
     text("hero-steps", latestSteps === null ? "—" : integer(latestSteps));
-    text("hero-sleep", latestSleepMinutes === null ? "—" : minutesLabel(latestSleepMinutes, true));
+    sleepText("hero-sleep", minutesLabel(latestSleepMinutes, true), latestSleepNotice);
     text("hero-hrv", latestHrv === null ? "—" : integer(latestHrv));
-    text("primary-sleep", decimalHours(latestSleepMinutes));
+    sleepText("primary-sleep", decimalHours(latestSleepMinutes), latestSleepNotice);
+    document.getElementById("primary-sleep-unit").hidden = latestSleepNotice !== null;
     text("resting-heart-rate", integer(latestRestingHeart));
     text("latest-hrv", integer(latestHrv));
     text("latest-steps", integer(latestSteps));
@@ -404,7 +422,7 @@
     buildLandscape(stepRows, heartRows, sleepRows);
     buildStepsSpark(stepRows, (baseline.activity || {}).daily_steps_7d);
     buildHeartRange(heartRows);
-    renderSleep(latestSleep);
+    renderSleep(latestSleep, latestSleepNotice);
     reflection(data, latestStep, latestSleep, latestDaily, baseline, latestHeart);
 
     const descriptionParts = [];
