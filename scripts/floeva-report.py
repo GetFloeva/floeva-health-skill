@@ -213,6 +213,24 @@ def _number(value: Any) -> int | float | None:
     return None
 
 
+def _today_sleep(daily_summary: Any, daily: list[dict[str, Any]]) -> dict[str, Any]:
+    """Night-time readings for today only.
+
+    The daily summary also carries yesterday, so its last row is yesterday until
+    today's record arrives. Services without `today` fall back to the latest row.
+    """
+    today = daily_summary.get("today") if isinstance(daily_summary, dict) else None
+    row = _latest([item for item in daily if not today or item.get("date") == today])
+    sleep = row.get("sleep")
+    return sleep if isinstance(sleep, dict) else {}
+
+
+def _resting_heart_rate(sleep: dict[str, Any]) -> int | float | None:
+    # Lowest reading during main sleep; same display range as the app.
+    value = _number(sleep.get("sleep.lowest_hr"))
+    return value if value is not None and 35 < value < 120 else None
+
+
 def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
     steps = _dated_rows((data.get("steps_7d") or {}).get("data"))
     heart = _dated_rows((data.get("heart_rate_7d") or {}).get("data"))
@@ -221,9 +239,7 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
     latest_steps = _latest(steps)
     latest_sleep = _latest(sleep)
     latest_daily = _latest(daily)
-    recovery = latest_daily.get("stress_recovery")
-    if not isinstance(recovery, dict):
-        recovery = {}
+    night = _today_sleep(data.get("daily_summary"), daily)
     baseline = data.get("baseline")
     if not isinstance(baseline, dict):
         baseline = {}
@@ -252,8 +268,8 @@ def _build_summary(data: dict[str, Any]) -> dict[str, Any]:
             "steps": latest_steps.get("activity.total_steps"),
             "sleep_minutes": None if sleep_hours is None else round(sleep_hours * 60),
             "nap_minutes": _number(latest_sleep.get("sleep.nap_duration")),
-            "hrv": recovery.get("recovery.daily_avg_hrv"),
-            "resting_heart_rate": recovery.get("recovery.resting_hr"),
+            "hrv": _number(night.get("sleep.hrv")),
+            "resting_heart_rate": _resting_heart_rate(night),
         },
         "baseline": {
             "is_personalized": baseline.get("is_personalized") is True,

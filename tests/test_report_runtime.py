@@ -65,9 +65,11 @@ def health_payload() -> dict[str, object]:
                 ]
             },
             "daily_summary": {
+                "today": "2026-08-15",
                 "data": [
                     {
                         "date": "2026-08-15",
+                        "sleep": {"sleep.hrv": 43.0, "sleep.lowest_hr": 52.0},
                         "stress_recovery": {
                             "recovery.daily_avg_hrv": 48.0,
                             "recovery.resting_hr": 57.0,
@@ -98,8 +100,8 @@ class ReportRuntimeTest(unittest.TestCase):
             result["url"],
         )
         self.assertEqual(7_000, result["summary"]["latest"]["steps"])
-        self.assertEqual(48, result["summary"]["latest"]["hrv"])
-        self.assertEqual(57, result["summary"]["latest"]["resting_heart_rate"])
+        self.assertEqual(43, result["summary"]["latest"]["hrv"])
+        self.assertEqual(52, result["summary"]["latest"]["resting_heart_rate"])
         self.assertEqual(430, result["summary"]["latest"]["sleep_minutes"])
         self.assertEqual(134, result["summary"]["latest"]["nap_minutes"])
         session_dir = REPORT.REPORTS_DIR / result["session"]

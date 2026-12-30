@@ -39,8 +39,8 @@ not in a separate legend.
 | --- | --- |
 | Flow and rhythm scores | Whole number, for example `78` |
 | Duration | `7 h 42 min` / `7 小时 42 分` |
-| Heart rate | Whole `bpm` |
-| HRV | Whole `ms` |
+| Heart rate | Whole `bpm`; resting heart rate = lowest during main sleep (`sleep.lowest_hr`) |
+| HRV | Whole `ms`; the user's HRV = overnight value (`sleep.hrv`) |
 | Steps | Grouped integer, for example `8,420 步` |
 | Distance | One decimal `km` unless precision matters |
 | Temperature | One decimal `°C` |
@@ -101,7 +101,12 @@ phrases such as “比近 7 天均值高 6 bpm” over “heart rate got worse.�
 improvement, recovery, readiness, or causation from an earliest-to-latest change.
 
 Compare against a personal baseline only when the response marks it personalized
-and exposes the matching baseline field. Do not combine incompatible measures,
+and exposes the matching baseline field. Personal HRV and resting-heart-rate
+baselines are overnight values: never compare whole-day figures (`avg_hrv`,
+`recovery.daily_avg_hrv`, `recovery.resting_hr`, `min_heart_rate`) with them, and
+label those figures as whole-day when you show them. When a row has `vs_usual`,
+use its `direction` to say higher, lower, or similar; when it is absent or its
+`state` is not `compared`, report the value without a comparison. Do not combine incompatible measures,
 different periods, or different source semantics into one trend.
 
 ## 5. Present common Floeva responses
@@ -147,8 +152,8 @@ rhythms in a small table:
 Use contributor names, values, baselines, and statuses from the response. Do
 not reconstruct formulas or expose internal calculation details that the public
 response does not provide. Explain the date semantics once when relevant:
-sleep contributors use the Flow date, while HRV, resting heart rate, stress,
-and activity contributors use the previous day.
+sleep, HRV, and resting heart rate come from the sleep day matching the Flow
+date, while stress and activity contributors use the previous day.
 
 ### Single-metric trend
 
