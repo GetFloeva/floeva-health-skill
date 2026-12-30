@@ -43,6 +43,23 @@
     return hours === null ? null : hours * 60;
   }
 
+  // Night-time readings for today only. The daily summary also carries yesterday,
+  // so its last row is yesterday until today's record arrives. Services without
+  // `today` fall back to the latest row.
+  function todaySleep(dailySummary, dailyRows) {
+    const row = dailySummary.today
+      ? dailyRows.find(item => item.date === dailySummary.today)
+      : latest(dailyRows);
+    return row && row.sleep && typeof row.sleep === "object" ? row.sleep : {};
+  }
+
+  // Resting heart rate is the lowest reading during main sleep. The app only
+  // shows values between 35 and 120 (exclusive); keep the same rule here.
+  function restingHeartRate(sleep) {
+    const value = number(sleep["sleep.lowest_hr"]);
+    return value !== null && value > 35 && value < 120 ? value : null;
+  }
+
   // What to show in place of a main-sleep duration; null when there is one.
   function sleepNotice(lastSleep, latestSleep) {
     const notDetected = Array.isArray(lastSleep.no_sleep_detected_dates) ? lastSleep.no_sleep_detected_dates : [];
@@ -295,6 +312,13 @@
     svg.appendChild(svgElement("text", { x: 506, y: 126, "text-anchor": "end" }, dateLabel(last.date)));
   }
 
+  // The average can arrive before the minimum; show what is there.
+  function heartRangeLabel(...values) {
+    if (values.every(value => value === null)) return "未记录";
+    if (values.every(value => value !== null)) return values.join("–");
+    return values.map(value => value === null ? "—" : value).join(" / ");
+  }
+
   function buildHeartRange(heartRows) {
     const svg = document.getElementById("heart-range");
     svg.replaceChildren();
@@ -302,7 +326,7 @@
       svg.appendChild(svgElement("text", { x: 0, y: 80 }, "暂无心率记录"));
       return;
     }
-    const values = heartRows.flatMap(item => [number(item.min_heart_rate), number(item.max_heart_rate)]).filter(value => value !== null);
+    const values = heartRows.flatMap(item => [item.min_heart_rate, item.avg_heart_rate, item.max_heart_rate].map(number)).filter(value => value !== null);
     const [low, high] = extent(values);
     const span = high - low || 1;
     const y = value => 118 - ((value - low) / span) * 86;
@@ -312,18 +336,19 @@
       const minimum = number(item.min_heart_rate);
       const maximum = number(item.max_heart_rate);
       const average = number(item.avg_heart_rate);
-      if (minimum === null || maximum === null || average === null) return;
       const currentX = x(index);
-      svg.appendChild(svgElement("line", {
-        x1: currentX,
-        x2: currentX,
-        y1: y(maximum),
-        y2: y(minimum),
-        stroke: "rgba(239,68,68,0.34)",
-        "stroke-width": 7,
-        "stroke-linecap": "round",
-      }));
-      averagePoints.push([currentX, y(average)]);
+      if (minimum !== null && maximum !== null) {
+        svg.appendChild(svgElement("line", {
+          x1: currentX,
+          x2: currentX,
+          y1: y(maximum),
+          y2: y(minimum),
+          stroke: "rgba(239,68,68,0.34)",
+          "stroke-width": 7,
+          "stroke-linecap": "round",
+        }));
+      }
+      if (average !== null) averagePoints.push([currentX, y(average)]);
     });
     if (averagePoints.length) {
       svg.appendChild(svgElement("path", { d: smoothPath(averagePoints), fill: "none", stroke: "#ef4444", "stroke-width": 3 }));
@@ -374,15 +399,15 @@
     const latestHeart = latest(heartRows);
     const latestSleep = latest(sleepRows);
     const latestDaily = latest(dailyRows);
-    const recovery = latestDaily.stress_recovery && typeof latestDaily.stress_recovery === "object" ? latestDaily.stress_recovery : {};
+    const nightReadings = todaySleep(data.daily_summary || {}, dailyRows);
     const latestDates = [latestStep.date, latestHeart.date, latestSleep.date, latestDaily.date].filter(Boolean).sort();
     const latestDate = latestDates.length ? latestDates[latestDates.length - 1] : null;
     const firstDates = [stepRows[0]?.date, heartRows[0]?.date, sleepRows[0]?.date, dailyRows[0]?.date].filter(Boolean).sort();
     const firstDate = firstDates.length ? firstDates[0] : latestDate;
     const latestSleepMinutes = sleepMinutes(latestSleep);
     const latestSleepNotice = sleepNotice(data.last_sleep || {}, latestSleep);
-    const latestHrv = number(recovery["recovery.daily_avg_hrv"]);
-    const latestRestingHeart = number(recovery["recovery.resting_hr"]);
+    const latestHrv = number(nightReadings["sleep.hrv"]);
+    const latestRestingHeart = restingHeartRate(nightReadings);
     const latestSteps = stepCount(latestStep);
 
     text("region-label", report.region === "cn" ? "芙洛怡中国 · 本地报告" : "FLOEVA GLOBAL · LOCAL REPORT");
@@ -406,7 +431,7 @@
     const minimumHeart = number(latestHeart.min_heart_rate);
     const averageHeart = number(latestHeart.avg_heart_rate);
     const maximumHeart = number(latestHeart.max_heart_rate);
-    text("heart-latest", [minimumHeart, averageHeart, maximumHeart].every(value => value !== null) ? `${minimumHeart}–${averageHeart}–${maximumHeart}` : "未记录");
+    text("heart-latest", heartRangeLabel(minimumHeart, averageHeart, maximumHeart));
 
     const today = new Date();
     const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
